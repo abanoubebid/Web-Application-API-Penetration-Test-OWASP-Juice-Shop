@@ -107,7 +107,7 @@ The exploitation demonstrated that an attacker-controlled HTTP header could resu
 
 **Score Board Evidence:**
 
-![Challenge Status](Screenshots/05-challenge-status.png)
+![Challenge Solved](Screenshots/05-challenge-solved.png)
 
 ---
 
