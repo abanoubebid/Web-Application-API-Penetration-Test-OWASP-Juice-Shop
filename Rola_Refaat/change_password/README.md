@@ -1,122 +1,111 @@
-# OWASP Juice Shop – CSRF-01: Change Password Without Current Password (CSRF)
+# OWASP Juice Shop – Change Bender's Password Without Current Password (Broken Authentication)
 
-> Tested on a local, intentionally vulnerable training app (OWASP Juice Shop) at `http://localhost:3000`.
->
-> Date: 2026-11-16 | Tools: Burp Suite Repeater, Firefox
+> Tested on a local, intentionally vulnerable training app (OWASP Juice Shop) at `http://127.0.0.1:3000`.  
+> Date: 2026-11-28 | Tools: Burp Suite Repeater, Firefox
 
 ## Summary
 
-The `/rest/user/change-password` endpoint allows an authenticated user to change their password through a `GET` request without requiring a valid current password and without any CSRF token.
+The `/rest/user/change-password` endpoint accepts a password-change request without a successfully supplied existing password. A request using an incorrect `current` password was tested, followed by a request with the `current` parameter removed. The modified request included the new password in both `new` and `repeat`, and the server returned `HTTP 200 OK`.
 
-The endpoint accepts the `current`, `new`, and `repeat` password values as query-string parameters.
-
-During testing, the request succeeded both when the `current` parameter was completely missing and when it contained an incorrect value.
-
-Because the endpoint uses `GET` and does not implement CSRF protection, the same authenticated request could potentially be triggered from another site using the victim's existing session.
+The issue was confirmed by the Juice Shop challenge notification for **Change Bender's Password**. The screenshots also show that the normal UI rejected an incorrect current password while the modified request sent through Burp was accepted. This indicates that the server-side password-change flow does not properly enforce current-password verification.
 
 | Field | Value |
 |---|---|
-| Vulnerability | Cross-Site Request Forgery (CSRF) |
-| Finding ID | **CSRF-01** |
-| Category | OWASP Top 10 – A01:2021 Broken Access Control |
+| Vulnerability | Improper Password Change / Broken Authentication |
+| Category | OWASP Top 10 – A07:2021 Identification and Authentication Failures |
 | Endpoint | `GET /rest/user/change-password` |
-| Authentication | Required – authenticated customer account |
-| Impact | High – unauthorized password change / potential account takeover |
-| Challenge solved | **Change Password CSRF** (Password change can be triggered without CSRF protection) |
+| Authentication | Required – authenticated user session |
+| Impact | High – unauthorized password change and potential account takeover |
+| Challenge solved | **Change Bender's Password** (change Bender's password without SQL Injection or Forgot Password) |
 
 ## Test Accounts
 
-| Role | Email | User ID | Resource | Resource content |
+| Role | Email | User ID | Resource ID | Resource content |
 |---|---|---|---|---|
-| Test Account 1 | `ddfd@gmail.com` | `27` | `/rest/user/change-password` | Password |
-| Test Account 2 | `egrfs@gmail.com` | Test account | `/rest/user/change-password` | Password |
+| Victim | Bender | Not captured in screenshots | Not captured | Password-change endpoint/account |
+| Tester | Authenticated lab session | Not captured in screenshots | Not captured | Password-change endpoint/account |
 
-> Testing was performed only against locally registered test accounts in the OWASP Juice Shop training environment.
+Only information visible in the supplied screenshots is recorded; no user ID or email is inferred.
 
 ## Steps to Reproduce
 
-### 1. Send the request without the current password
+### 1. Confirm the normal password-change behavior
 
-First, capture the legitimate password-change request using Burp Suite Repeater.
+Open the Change Password page while authenticated. The page contains fields for the current password, new password, and repeat new password.
 
-The `current` parameter was removed completely while keeping the authenticated Bearer token.
+![Figure 1 – Change Password page with Burp capturing the request](images/01-change-password-page.png)
 
-Example:
+### 2. Test an incorrect current password
 
-```http
-GET /rest/user/change-password?new=fgzH258+&repeat=fgzH258+ HTTP/1.1
-Host: localhost:3000
-Authorization: Bearer <authenticated-token>
-```
+Prepare a request using an incorrect current-password value while setting the new password and confirmation to the same value. The captured request shows the incorrect current-password test.
 
-The request was accepted even though no current password was supplied.
+![Figure 2 – Burp Repeater request using an incorrect current password](images/02-incorrect-current-password.png)
 
-![Request without current password](images/01-no-current-password.jpg)
+This establishes the baseline test for current-password validation.
 
-The server returned `HTTP 200 OK`.
+### 3. Remove the current-password parameter
 
-This demonstrates that the endpoint does not require the `current` password parameter to be present.
+Remove the `current` parameter while keeping the authenticated session and the new-password values.
 
----
+![Figure 3 – Modified request with the current-password parameter removed](images/03-removed-current-parameter.png)
 
-### 2. Send an incorrect current password
+### 4. Send the modified request and inspect the response
 
-The test was repeated using a deliberately incorrect current password.
+Send the modified request from Burp Repeater. The response shown is `HTTP/1.1 200 OK`. The accepted request does not include a `current` password parameter.
 
-Example:
+![Figure 4 – Server response showing HTTP 200 OK](images/04-http-200-response.png)
+
+Relevant request (sensitive values redacted):
 
 ```http
-GET /rest/user/change-password?current=Rasd2&new=asdf258+&repeat=asdf258+ HTTP/1.1
-Host: localhost:3000
-Authorization: Bearer <authenticated-token>
+GET /rest/user/change-password?new=[REDACTED]&repeat=[REDACTED] HTTP/1.1
+Host: 127.0.0.1:3000
+Authorization: Bearer [REDACTED]
 ```
 
-`Rasd2` was not the account's real current password.
-
-![Wrong current password - Rasd2](images/02-wrong-current-Rasd2.jpg)
-
-The server still accepted the request with `HTTP 200 OK`.
-
-This demonstrates that supplying an incorrect current password does not prevent the password change.
-
----
-
-### 3. Repeat with another incorrect password
-
-The same test was repeated using another made-up current password:
+Relevant response:
 
 ```http
-GET /rest/user/change-password?current=R222r+&new=fgzH258+&repeat=fgzH258+ HTTP/1.1
-Host: localhost:3000
-Authorization: Bearer <authenticated-token>
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: *
+Content-Type: application/json; charset=utf-8
+Content-Length: 343
 ```
 
-![Wrong current password - R222r](images/03-wrong-current-R222r.jpg)
+The screenshot shows the HTTP 200 response and authenticated request context. The exact response body is not reproduced because it is not fully legible/captured in the provided evidence.
 
-Again, the request was accepted.
+### 5. Confirm the challenge result
 
-This confirms that the behavior is reproducible and is not limited to one specific incorrect value.
+The Juice Shop interface displays a success notification confirming that the **Change Bender's Password** challenge was solved.
 
----
+![Figure 5 – Juice Shop confirms the challenge was solved](images/05-challenge-solved.png)
 
-### 4. Verify that the password was actually changed
+## Result
 
-The response returned the user's object and showed that the `updatedAt` timestamp had changed.
+The test demonstrated that the password-change endpoint accepted a request without a valid current password. The challenge confirmation proves that the password change was successfully completed in the local lab.
 
-![Password updated response](images/04-password-updated-response.jpg)
+## Root Cause
 
-Relevant response data:
+The server-side password-change operation does not enforce successful verification of the existing password before applying the new password. The endpoint accepts the password-change values through a GET request, and the request can omit the current-password parameter.
 
-```json
-{
-  "user": {
-    "id": 27,
-    "username": "ddfd@gmail.com",
-    "role": "customer",
-    "createdAt": "2026-11-16T12:04:25.867Z",
-    "updatedAt": "2026-11-16T12:22:03.283Z"
-  }
-}
-```
+## Impact
 
-The `updatedAt` value moved from the original
+An authenticated attacker who can reach the affected endpoint may be able to change a password without knowing the existing password, depending on the account context and authorization controls. This could lock out the legitimate user and potentially lead to account takeover.
+
+## Remediation
+
+- Require successful verification of the user's current password before changing it.
+- Use POST for password-changing operations instead of GET.
+- Require a valid anti-CSRF mechanism for state-changing requests when browser credentials are used.
+- Return an explicit authorization or validation error when the current password is missing or incorrect.
+- Invalidate existing sessions or require re-authentication after a sensitive password change, according to the application's security requirements.
+
+## References
+
+- OWASP Top 10 – A07:2021 Identification and Authentication Failures
+- OWASP API Security Top 10 – API2:2023 Broken Authentication
+- OWASP Juice Shop – local intentionally vulnerable training application
+
+## Disclaimer
+
+For educational purposes only, performed on a local lab environment.
