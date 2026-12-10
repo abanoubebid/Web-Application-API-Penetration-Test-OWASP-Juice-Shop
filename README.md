@@ -23,7 +23,7 @@ Each team member is responsible for investigating an assigned vulnerability, per
 |---|---|---|
 | **Mina Nabil Shokry Habib** | SQL Injection (SQLi) | [LinkedIn](https://www.linkedin.com/in/mina-nabil24/) · [GitHub](https://github.com/Mina-nabil-1224) |
 | **Sayed Ahmed Mohamed Sayed** | Cross-Site Scripting (XSS) | [LinkedIn](https://www.linkedin.com/in/sayed-ahmed-sec) · [GitHub](https://github.com/Sayed-Sec) |
-| **Samir Samir Eid Rady** | Server-Side Request Forgery (SSRF) Path Traversal | [LinkedIn](https://www.linkedin.com/in/samir--samir-/) · [GitHub](https://github.com/samir112-Elnab) |
+| **Samir Samir Eid Rady** | Server-Side Request Forgery (SSRF). Path Traversal | [LinkedIn](https://www.linkedin.com/in/samir--samir-/) · [GitHub](https://github.com/samir112-Elnab) |
 | **Ola Ayman Shoukry Abdelsalam** | File Upload Vulnerabilities | [LinkedIn](https://www.linkedin.com/in/ola-ayman-07934a297/) · [GitHub](https://github.com/olaayman1) |
 | **Rola Refaat Eldaba** | Cross-Site Request Forgery (CSRF) | [LinkedIn](https://www.linkedin.com/in/rola-refaat-562179291/) · [GitHub](https://github.com/rolarefaat456) |
 | **Abanoub Ebid Thapt · Team Leader** | IDOR/BOLA | [LinkedIn](https://www.linkedin.com/in/abanoub-ebid-b2a04b230/) · [GitHub](https://github.com/abanoubebid) |
